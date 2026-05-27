@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_RAW_URL="${REPO_RAW_URL:-https://raw.githubusercontent.com/7291/macos-glass-alttab/main}"
 QS_DIR="${QS_DIR:-$HOME/.config/hypr/scripts/quickshell}"
 HYPR_DIR="${HYPR_DIR:-$HOME/.config/hypr}"
 SHELL_QML="$QS_DIR/Shell.qml"
@@ -32,7 +33,15 @@ require_cmd hyprctl
 mkdir -p "$QS_DIR" "$HYPR_DIR/config"
 
 backup_file "$ALT_TAB_QML"
-install -m 0644 "$ROOT_DIR/src/AltTabSwitcher.qml" "$ALT_TAB_QML"
+if [[ -f "$ROOT_DIR/src/AltTabSwitcher.qml" ]]; then
+    install -m 0644 "$ROOT_DIR/src/AltTabSwitcher.qml" "$ALT_TAB_QML"
+else
+    require_cmd curl
+    tmp_qml="$(mktemp)"
+    trap 'rm -f "$tmp_qml"' EXIT
+    curl -fsSL "$REPO_RAW_URL/src/AltTabSwitcher.qml" -o "$tmp_qml"
+    install -m 0644 "$tmp_qml" "$ALT_TAB_QML"
+fi
 printf 'Installed %s\n' "$ALT_TAB_QML"
 
 if [[ -f "$SHELL_QML" ]]; then
